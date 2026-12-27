@@ -165,3 +165,14 @@ python3 scripts/build_inbox_app.py
 - GUI 已验证全部会话从第 1 页切换到第 2 页；应用图标已渲染检查。
 - 系统设置与 App 均显示通知开启，模拟事件的通知请求被系统接受（App 的通知去重记录含 token）。点击通知的行为改为仅置前收件箱；原先的自动打开实现（pendingNotificationOpen）已移除。实际点击验证：收件箱打开，无 Zcode 导航（原生助手日志无新记录），模拟项未读保留；该模拟项验收后已清理（2026-09-14）。
 - Zcode 辅助功能授权重新添加后已生效（2026-09-14 验收）：模拟事项经 App「打开会话」首次尝试因搜索框焦点竞态被助手拒绝且保留未读、错误行内显示；重试后原生助手完成搜索、粘贴、候选选中与复制任务路径身份核验（selection_identity_matches=true）并置前目标任务，App 按点击时 revision 自动确认（unread 1→0），界面与数据库一致回到"暂时没有待处理事项"。同日简化 Zcode 打开语义：助手只负责打开任务搜索、切到任务范围并预填标题，停在结果页由使用者自行选择目标；点击候选与复制任务路径核验的自动跳转已移除——精确跳转在多候选竞争与虚拟列表渲染竞态下成功率不稳定，搜索停靠一次即可用。
+
+## Codex 原生历史定位（2026-12-14）
+
+`bin/session-manager codex-history --id ID` 按完整原生 ID 查一条线索，`--query 关键词` 按标题、目录或 ID 字面量筛选候选，忽略英文字母大小写。两者必选其一，不允许空值。结果包含归档与派生会话，按更新时间倒序返回，调用方核对来源、目录与稳定 ID 后再决定是否接手。
+
+只读本机 `$CODEX_HOME/state_5.sqlite`（默认 `~/.codex/state_5.sqlite`），不读消息、预览或转写文件，不刷新收件箱，不改未读状态。结果顶层 `source=codex-native`，`sessions` 数组只含 `provider`、`session_id`、`title`、`cwd`、原生 `source`、布尔 `archived` 和秒级 `updated_at`。空匹配正常返回空数组。数据库不可读或结构不兼容时非零退出，不切换到旧快照。此接口不推断实时状态、正文可读性或打开成功。
+
+| 编号 | 验收内容 | 证据类型 | 覆盖 |
+|---|---|---|---|
+| CH1 | 压缩转写不影响精确定位，不误选同名会话，不读取消息或改动收件箱 | 单测 | `test_codex_history.CodexHistoryTests.test_exact` |
+| CH2 | 关键词按字面量匹配，空结果和数据库不可用可区分 | 单测 | `test_codex_history.CodexHistoryTests.test_query` |

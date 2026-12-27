@@ -52,6 +52,9 @@ case "$action" in
     zcode-focus)
         exec "$runtime" "$task_root/scripts/zcode_focus.py" "$@"
         ;;
+    codex-history)
+        exec "$runtime" "$task_root/scripts/codex_history.py" "$@"
+        ;;
     inbox)
         exec "$runtime" "$task_root/scripts/inbox.py" "$@"
         ;;
@@ -73,6 +76,7 @@ case "$action" in
         echo "       session-manager focus RUN_ID AGENT_SESSION_ID"
         echo "       session-manager setup-kimi | setup-agy"
         echo "       session-manager zcode-focus TASK_ID [--describe]"
+        echo "       session-manager codex-history --id ID | --query KEYWORD"
         echo "       session-manager inbox rows --all --refresh | sync | setup | open ID | ack ID --revision N"
         echo "       session-manager inbox daily-report [--date YYYY-MM-DD] | --overview [--days N] [--top N]"
         echo "       session-manager app"
