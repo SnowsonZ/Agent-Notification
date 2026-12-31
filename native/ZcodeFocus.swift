@@ -3,6 +3,16 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import Darwin
+
+// Resolve the public macOS 27.3 key at runtime so the macOS 26 SDK can still build.
+// Fail closed if the runtime symbol is missing; never request all applications on 27.3+.
+private func scopedZcodeTrustKey() -> CFString? {
+    guard let handle = dlopen(nil, RTLD_LAZY) else { return nil }
+    defer { dlclose(handle) }
+    guard let symbol = dlsym(handle, "kAXTrustedCheckOptionTargetBundleIdentifier") else { return nil }
+    return symbol.assumingMemoryBound(to: Unmanaged<CFString>?.self).pointee?.takeUnretainedValue()
+}
 
 struct Target: Decodable { let task_id: String; let title: String; let workspace_path: String }
 enum Failure: Error { case refused(String) }
@@ -32,6 +42,9 @@ func openWithVerification<T>(_ name: String = "search input", existing: () -> T?
 }
 
 if CommandLine.arguments.contains("--self-test") {
+    if #available(macOS 27.3, *) {
+        precondition(scopedZcodeTrustKey() != nil, "target-specific Accessibility key unavailable")
+    }
     // Captured Zcode shape: unnamed AXComboBox alongside Suggestions.
     precondition(uniqueSearchInputIndex([(kAXComboBoxRole, true)], hasSuggestions: true) == 0)
     precondition(uniqueSearchInputIndex([(kAXComboBoxRole, true)], hasSuggestions: false) == nil)
@@ -106,8 +119,22 @@ final class Navigator {
     let root: AXUIElement
     init() throws {
         stage("accessibility_check")
-        guard AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
-        else { throw Failure.refused("accessibility_permission_required: authorize this helper or its launching terminal in System Settings, then retry") }
+        let trusted: Bool
+        if #available(macOS 27.3, *) {
+            guard let key = scopedZcodeTrustKey() else { throw Failure.refused("accessibility_permission_required: target-specific accessibility is unavailable; no broad access requested") }
+            trusted = AXIsProcessTrustedWithOptions([
+                kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true,
+                key as String: "dev.zcode.app"
+            ] as CFDictionary)
+        } else {
+            trusted = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+        }
+        guard trusted else {
+            if #available(macOS 27.3, *) {
+                throw Failure.refused("accessibility_permission_required: authorize Zcode access for Agent Notification in System Settings, then retry")
+            }
+            throw Failure.refused("accessibility_permission_required: authorize this helper or its launching terminal in System Settings, then retry")
+        }
         guard let process = NSRunningApplication.runningApplications(withBundleIdentifier: "dev.zcode.app").first
         else { throw Failure.refused("Zcode must already be running") }
         app = process; root = AXUIElementCreateApplication(process.processIdentifier)
@@ -145,12 +172,17 @@ final class Navigator {
         if AXUIElementPerformAction(node, kAXPressAction as CFString) == .success { return }
         try coordinateClick(node)
     }
+    // Preserve the proven legacy event path on older macOS; only the scoped target receives input on 27.3+.
+    private func postInput(_ event: CGEvent?) {
+        if #available(macOS 27.3, *) { event?.postToPid(app.processIdentifier) }
+        else { event?.post(tap: .cghidEventTap) }
+    }
     func coordinateClick(_ node: AXUIElement) throws {
         guard let rect = bounds(node), rect.minX.isFinite, rect.minY.isFinite else { throw Failure.refused("element has no actionable bounds") }
         let point = CGPoint(x: rect.midX, y: rect.midY)
         for type in [CGEventType.leftMouseDown, .leftMouseUp] {
             try checkFront()
-            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+            postInput(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left))
         }
     }
     func searchInput() -> AXUIElement? {
@@ -239,7 +271,7 @@ final class Navigator {
         for down in [true, false] {
             try checkFront()
             let event = CGEvent(keyboardEventSource: CGEventSource(stateID: .privateState), virtualKey: code, keyDown: down)
-            event?.flags = flags; event?.post(tap: .cghidEventTap)
+            event?.flags = flags; postInput(event)
         }
     }
     func search(_ title: String) throws {
@@ -292,7 +324,7 @@ final class Navigator {
                 try checkFront()
                 let point = CGPoint(x: rect.midX, y: rect.midY)
                 for type in [CGEventType.leftMouseDown, .leftMouseUp] {
-                    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+                    postInput(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left))
                 }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))

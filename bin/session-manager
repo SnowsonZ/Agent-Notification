@@ -66,9 +66,16 @@ case "$action" in
             echo "Missing app: $app_bundle (run scripts/build_inbox_app.py first)" >&2
             exit 1
         fi
-        /usr/bin/open -R "$app_bundle"
-        /usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        echo "在系统设置「隐私与安全性 → 辅助功能」中，把 Finder 里的 Agent Notification.app 拖进右侧列表。"
+        os_version=$(/usr/bin/sw_vers -productVersion)
+        os_major=${os_version%%.*}
+        os_minor=${os_version#*.}; os_minor=${os_minor%%.*}
+        if [ "$os_major" -gt 27 ] || { [ "$os_major" -eq 27 ] && [ "$os_minor" -ge 3 ]; }; then
+            echo "先点击 ZCode 的「前往会话」发起请求；若无弹窗，打开「隐私与安全性 → 系统与 App 保护覆盖 → 添加 → 最近请求」，选择 Agent Notification，再仅选取 ZCode，不覆盖整机。"
+        else
+            /usr/bin/open -R "$app_bundle"
+            /usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+            echo "在系统设置「隐私与安全性 → 辅助功能」中，把 Finder 里的 Agent Notification.app 拖进右侧列表。"
+        fi
         ;;
     help|--help|-h)
         echo "Usage: session-manager pi|kimi|opencode|agy [agent options]"
