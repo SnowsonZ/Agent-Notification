@@ -73,7 +73,7 @@ python3 scripts/build_inbox_app.py
 ```sh
 bin/session-manager inbox setup   # 安装 Claude/Kimi 观察 hooks，保留既有配置，可重复执行
 bin/session-manager app           # 打开「会话通知」
-bin/session-manager permissions   # 打开授权设置，macOS 27.3+ 仅授权 ZCode
+bin/session-manager permissions   # macOS 27.3+ 显示专属授权指引；旧系统打开辅助功能
 ```
 
 macOS 27.3 及以上：点击 ZCode 事项的「前往会话」时仅请求 ZCode 专属权限。若系统未弹窗，在「隐私与安全性 → 系统与 App 保护覆盖 → 添加 → 最近请求 → Agent Notification → 选取 App」中仅选择 ZCode；若希望正常一键导航，可将该目标设置为「始终」，保留实时活动提示，不授予整机控制。更早的 macOS 版本仍沿用原辅助功能拖拽授权。ad-hoc 重建可能使既有授权失效，更换安装包后应核验签名与授权范围。

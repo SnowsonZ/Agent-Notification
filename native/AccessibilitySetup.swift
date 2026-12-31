@@ -1,5 +1,15 @@
 import AppKit
 import ApplicationServices
+import Darwin
+
+// Resolve the public macOS 27.3 key at runtime so the macOS 26 SDK can still build.
+// Fail closed if the runtime symbol is missing; never request all applications on 27.3+.
+private func scopedZcodeTrustKey() -> CFString? {
+    guard let handle = dlopen(nil, RTLD_LAZY) else { return nil }
+    defer { dlclose(handle) }
+    guard let symbol = dlsym(handle, "kAXTrustedCheckOptionTargetBundleIdentifier") else { return nil }
+    return symbol.assumingMemoryBound(to: Unmanaged<CFString>?.self).pointee?.takeUnretainedValue()
+}
 
 // —— 辅助功能拖拽授权 ——
 // Zcode「前往会话」依赖 AX 权限。缺权限时不让用户去 Finder 翻目录：
@@ -12,9 +22,10 @@ final class AccessibilitySetupController {
 
     var isGranted: Bool {
         if #available(macOS 27.3, *) {
+            guard let key = scopedZcodeTrustKey() else { return false }
             return AXIsProcessTrustedWithOptions([
                 kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false,
-                kAXTrustedCheckOptionTargetBundleIdentifier as String: "dev.zcode.app"
+                key as String: "dev.zcode.app"
             ] as CFDictionary)
         }
         return AXIsProcessTrusted()
@@ -23,9 +34,10 @@ final class AccessibilitySetupController {
     func present() {
         if #available(macOS 27.3, *) {
             // The system presents the target-specific request; never ask for all apps.
+            guard let key = scopedZcodeTrustKey() else { return }
             _ = AXIsProcessTrustedWithOptions([
                 kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true,
-                kAXTrustedCheckOptionTargetBundleIdentifier as String: "dev.zcode.app"
+                key as String: "dev.zcode.app"
             ] as CFDictionary)
             return
         }

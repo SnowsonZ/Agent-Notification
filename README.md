@@ -73,7 +73,7 @@ Install the observer hooks and launch the app:
 ```sh
 bin/session-manager inbox setup   # installs Claude/Kimi observer hooks (idempotent)
 bin/session-manager app           # opens "Agent Notification"
-bin/session-manager permissions   # opens the system permission pane; grant only ZCode on macOS 27.3+
+bin/session-manager permissions   # shows scoped instructions on macOS 27.3+; opens Accessibility on older releases
 ```
 
 On macOS 27.3+, clicking “Go to session” requests access to ZCode only. If macOS does not show a prompt, open System Settings → Privacy & Security → System & App Protection Override → Add → Recent Requests → Agent Notification → Choose Apps, and select ZCode only. For normal one-click navigation, choose Always for that target and keep activity indicators enabled. Do not grant whole-Mac control. On earlier macOS releases the existing Accessibility drag-to-authorize flow remains available. An ad-hoc rebuild may invalidate existing authorization; verify the installed app signature and target permission after replacement.
