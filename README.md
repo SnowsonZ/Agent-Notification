@@ -89,6 +89,7 @@ The app detects locally installed CLIs (claude, codex, pi, kimi, agy, opencode) 
 | `bin/session-manager focus RUN_ID SESSION_ID` | Verify a binding and focus the original iTerm2 tab |
 | `bin/session-manager zcode-focus TASK_ID` | Open a Zcode task; `--describe` only parses task metadata |
 | `bin/session-manager inbox setup` | Install or update observer hooks (idempotent) |
+| `bin/session-manager codex-history --id ID` or `--query KEYWORD` | Return JSON metadata from the local Codex thread index, including archived threads. Match an exact ID or search titles, paths and IDs without reading transcripts or updating the inbox. |
 | `bin/session-manager inbox rows \| sync \| open \| ack \| ack-batch` | Inbox data queries and maintenance |
 | `bin/session-manager app` | Open the "Agent Notification" app |
 

@@ -89,6 +89,7 @@ bin/session-manager permissions   # 打开辅助功能授权面板，把应用�
 | `bin/session-manager focus RUN_ID SESSION_ID` | 校验绑定并聚焦原 iTerm2 标签页 |
 | `bin/session-manager zcode-focus TASK_ID` | 打开指定 Zcode 任务；`--describe` 仅解析任务元数据 |
 | `bin/session-manager inbox setup` | 安装或更新观察 hooks（幂等，不覆盖既有配置） |
+| `bin/session-manager codex-history --id ID` 或 `--query 关键词` | 只读本机 Codex 原生索引，按稳定 ID 或标题、路径、ID 片段查找会话，含归档。结果为 JSON，不刷新收件箱或读取会话正文。 |
 | `bin/session-manager inbox rows \| sync \| open \| ack \| ack-batch` | 收件箱数据查询与维护 |
 | `bin/session-manager inbox daily-report [--date YYYY-MM-DD] \| --overview` | 生成单日报告或热力图总览（自动补录缺失日期）；响应附按标价估算的 cost |
 | `bin/session-manager inbox usage --period day\|week\|month\|all [--json]` | 跨周期用量与金额（ISO 周 / 自然月，日/周/月三视图） |
@@ -119,6 +120,7 @@ python3 -W error::ResourceWarning -m unittest discover -s tests -v
 
 | 文档 | 类别 | 说明 |
 |---|---|---|
+| [Codex 原生历史定位](docs/plans/task-009-codex-history.md) | 任务书 | 工作管理工具只读查询的范围及验收 |
 | [统一收件箱](docs/specs/unified-inbox.md) | 规范 | 使用入口、数据来源、状态语义与已知边界 |
 | [工作日报](docs/specs/daily-report.md) | 规范 | token 统计口径、逐 model 用量（schema v8）、固化与补录语义 |
 | [CLI 会话绑定](docs/specs/cli-session-binding.md) | 规范 | 受管理启动、存活锁、会话 ID 与前台进程组校验 |
