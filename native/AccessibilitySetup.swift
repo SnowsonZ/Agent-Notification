@@ -10,9 +10,25 @@ final class AccessibilitySetupController {
     private var panel: NSPanel?
     private var watchdog: Timer?
 
-    var isGranted: Bool { AXIsProcessTrusted() }
+    var isGranted: Bool {
+        if #available(macOS 27.3, *) {
+            return AXIsProcessTrustedWithOptions([
+                kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false,
+                kAXTrustedCheckOptionTargetBundleIdentifier as String: "dev.zcode.app"
+            ] as CFDictionary)
+        }
+        return AXIsProcessTrusted()
+    }
 
     func present() {
+        if #available(macOS 27.3, *) {
+            // The system presents the target-specific request; never ask for all apps.
+            _ = AXIsProcessTrustedWithOptions([
+                kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true,
+                kAXTrustedCheckOptionTargetBundleIdentifier as String: "dev.zcode.app"
+            ] as CFDictionary)
+            return
+        }
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
         }

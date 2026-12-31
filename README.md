@@ -45,7 +45,7 @@ Key capabilities:
 - Python 3.11+ (validated on 3.12).
 - Xcode Command Line Tools.
 - iTerm2: the host terminal for managed Pi/Kimi sessions and focus jumps.
-- System permissions: iTerm2 automation pops up on first launch; Zcode accessibility is added by dragging the app into the list (see Quick start).
+- System permissions: iTerm2 requests Automation access separately; ZCode requests single-app accessibility on macOS 27.3+ (older macOS uses the original Accessibility flow).
 
 ## Quick start
 
@@ -65,7 +65,7 @@ Notes:
 - That is the developer bundle: the app runs the repository's scripts and venv in place. The Release dmg is built with `python3 scripts/build_inbox_app.py --standalone`, which copies the scripts, `bin/session-manager`, `zcode-focus` and the pure-Python deps (`requirements-standalone.txt`) into `Contents/Resources`, so it runs without a checkout; it needs a python3 3.11+ on the machine (Homebrew works; macOS's bundled 3.9 does not — the minimum was raised to 3.11 on 2026-09-21). Both bundles share one codebase and switch on whether `Resources/pylib` exists.
 - `scratch/` and `build/` are not tracked by git; the steps above create them. The virtualenv is a runtime dependency of the developer-bundle app, not a disposable artifact: when cleaning `scratch/` (including `git clean`) keep `scratch/iterm-probe-venv`. If it gets deleted the inbox shows “The file ‘python’ doesn’t exist.” and the CLI reports “Missing runtime”; re-running the two venv commands above restores it (data lives in `~/.local/state/session-manager` and is unaffected).
 - The build script refuses to overwrite a running app — quit "Agent Notification" before rebuilding.
-- The bundle is locally ad-hoc signed and verified; this is not notarized distribution. After a rebuild, re-drag the app into the Accessibility list (`bin/session-manager permissions`).
+- The bundle is locally ad-hoc signed and verified; this is not notarized distribution. Check authorization again after rebuilding; on macOS 27.3+, grant only the ZCode target.
 - Two icon sources: `native/GenerateAppIcon.swift` renders the icns (all systems), and `native/AppIcon.icon` is the macOS 26+ Liquid Glass layered icon — the build script compiles it into `Assets.car` when Xcode 26's `actool` is available and silently falls back to the icns with Command Line Tools only. Releases are built by CI on macos-26, so they carry the layered icon.
 
 Install the observer hooks and launch the app:
@@ -73,10 +73,10 @@ Install the observer hooks and launch the app:
 ```sh
 bin/session-manager inbox setup   # installs Claude/Kimi observer hooks (idempotent)
 bin/session-manager app           # opens "Agent Notification"
-bin/session-manager permissions   # opens the Accessibility pane; drag the app into the list
+bin/session-manager permissions   # opens the system permission pane; grant only ZCode on macOS 27.3+
 ```
 
-Authorization is drag-based: clicking "Go to session" on a Zcode item without the accessibility permission opens System Settings → Privacy & Security → Accessibility and shows a floating, draggable badge of the app — drop it into the list to grant, and the badge dismisses itself once granted. `bin/session-manager permissions` is the manual equivalent (reveals the app in Finder and opens the pane). The bundle is ad-hoc signed, so re-drag after every rebuild — a stale entry switched on does not authorize the new build.
+On macOS 27.3+, clicking “Go to session” requests access to ZCode only. If macOS does not show a prompt, open System Settings → Privacy & Security → System & App Protection Override → Add → Recent Requests → Agent Notification → Choose Apps, and select ZCode only. For normal one-click navigation, choose Always for that target and keep activity indicators enabled. Do not grant whole-Mac control. On earlier macOS releases the existing Accessibility drag-to-authorize flow remains available. An ad-hoc rebuild may invalidate existing authorization; verify the installed app signature and target permission after replacement.
 
 The app detects locally installed CLIs (claude, codex, pi, kimi, agy, opencode) at startup and shows them as flat icon buttons in the "New Session" row for one-click directory launch in a new iTerm2 tab; when the row runs out of width, a "+N" button on the right collapses the remaining agents into a menu. agy (Antigravity CLI, the official successor to Gemini CLI) and opencode are launch-only for now — their sessions do not appear in the inbox yet.
 

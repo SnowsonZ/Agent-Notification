@@ -106,8 +106,17 @@ final class Navigator {
     let root: AXUIElement
     init() throws {
         stage("accessibility_check")
-        guard AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
-        else { throw Failure.refused("accessibility_permission_required: authorize this helper or its launching terminal in System Settings, then retry") }
+        let trusted: Bool
+        if #available(macOS 27.3, *) {
+            trusted = AXIsProcessTrustedWithOptions([
+                kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true,
+                kAXTrustedCheckOptionTargetBundleIdentifier as String: "dev.zcode.app"
+            ] as CFDictionary)
+        } else {
+            trusted = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+        }
+        guard trusted
+        else { throw Failure.refused("accessibility_permission_required: authorize Zcode access for Agent Notification in System Settings, then retry") }
         guard let process = NSRunningApplication.runningApplications(withBundleIdentifier: "dev.zcode.app").first
         else { throw Failure.refused("Zcode must already be running") }
         app = process; root = AXUIElementCreateApplication(process.processIdentifier)
@@ -150,7 +159,7 @@ final class Navigator {
         let point = CGPoint(x: rect.midX, y: rect.midY)
         for type in [CGEventType.leftMouseDown, .leftMouseUp] {
             try checkFront()
-            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.postToPid(app.processIdentifier)
         }
     }
     func searchInput() -> AXUIElement? {
@@ -239,7 +248,7 @@ final class Navigator {
         for down in [true, false] {
             try checkFront()
             let event = CGEvent(keyboardEventSource: CGEventSource(stateID: .privateState), virtualKey: code, keyDown: down)
-            event?.flags = flags; event?.post(tap: .cghidEventTap)
+            event?.flags = flags; event?.postToPid(app.processIdentifier)
         }
     }
     func search(_ title: String) throws {
@@ -292,7 +301,7 @@ final class Navigator {
                 try checkFront()
                 let point = CGPoint(x: rect.midX, y: rect.midY)
                 for type in [CGEventType.leftMouseDown, .leftMouseUp] {
-                    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+                    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.postToPid(app.processIdentifier)
                 }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(0.25))

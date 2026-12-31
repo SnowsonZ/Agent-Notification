@@ -68,7 +68,7 @@ case "$action" in
         fi
         /usr/bin/open -R "$app_bundle"
         /usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        echo "在系统设置「隐私与安全性 → 辅助功能」中，把 Finder 里的 Agent Notification.app 拖进右侧列表。"
+        echo "macOS 27.3+：先点击 ZCode 的「前往会话」发起请求，在「系统与 App 保护覆盖 → 添加 → 最近请求」中选择 Agent Notification，再选取 ZCode 专属权限，不覆盖整机。更早系统：在「辅助功能」中拖入应用。"
         ;;
     help|--help|-h)
         echo "Usage: session-manager pi|kimi|opencode|agy [agent options]"

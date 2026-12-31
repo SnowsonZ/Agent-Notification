@@ -64,7 +64,7 @@ python3 scripts/build_inbox_app.py
 - 虚拟环境固定位于 `scratch/iterm-probe-venv`：`bin/session-manager` 按该路径定位 Python 解释器，请勿更改位置。
 - `scratch/` 与 `build/` 不纳入版本控制，由上述步骤生成。虚拟环境是开发包 App 的运行时依赖而非一次性产物，清理 `scratch/`（含 `git clean`）时必须保留 `scratch/iterm-probe-venv`：被删后应用页面报 “The file ‘python’ doesn’t exist.”、CLI 报 “Missing runtime”，重跑上面两条 venv 命令即恢复（数据在 `~/.local/state/session-manager`，不受影响）。
 - 构建脚本拒绝覆盖正在运行的应用，重建前请先退出「会话通知」。
-- 构建产物使用本地 ad-hoc 签名并通过 bundle 校验，不是分发公证；重新构建后如遇权限失效，需在系统设置中重新授权。
+- 构建产物使用本地 ad-hoc 签名并通过 bundle 校验，不是分发公证；重新构建后如遇权限失效，macOS 27.3 及以上仅授权 ZCode，不授整机权限。
 - 应用图标有两套来源：`native/GenerateAppIcon.swift` 生成 icns（所有系统可用）；`native/AppIcon.icon` 是 macOS 26+ 的 Liquid Glass 分层图标，构建脚本在检测到 Xcode 26 的 `actool` 时把它编成 `Assets.car`，只有命令行工具时跳过并回退 icns。Release 由 CI（macos-26）构建，因此带分层图标。
 - 以上是开发包：应用运行仓库内的脚本和 venv，改脚本无需重建。Release 里的 dmg 由 `python3 scripts/build_inbox_app.py --standalone` 构建，脚本、`bin/session-manager`、`zcode-focus` 和纯 Python 依赖（`requirements-standalone.txt`）随包放在 `Contents/Resources`，不依赖仓库；运行需要本机有 python3 3.11+（Homebrew 安装即可；macOS 系统自带的 3.9 不满足，2026-09-21 起最低版本升到 3.11）。两种包用同一套代码，按 `Resources/pylib` 是否存在自动切换。
 
@@ -73,10 +73,10 @@ python3 scripts/build_inbox_app.py
 ```sh
 bin/session-manager inbox setup   # 安装 Claude/Kimi 观察 hooks，保留既有配置，可重复执行
 bin/session-manager app           # 打开「会话通知」
-bin/session-manager permissions   # 打开辅助功能授权面板，把应用拖进列表
+bin/session-manager permissions   # 打开授权设置，macOS 27.3+ 仅授权 ZCode
 ```
 
-授权采用拖拽方式：点击 Zcode 事项的「前往会话」时若缺辅助功能权限，应用会自动打开「隐私与安全性 → 辅助功能」面板，并弹出一个可拖拽的应用悬浮窗，把它拖进列表即完成授权，授权后悬浮窗自动收起；`bin/session-manager permissions` 是等效的手动入口（Finder 显示应用 + 打开面板）。应用为 ad-hoc 签名，每次重建后需要重新拖入；列表里旧条目开关显示开启不代表新版已获授权。
+macOS 27.3 及以上：点击 ZCode 事项的「前往会话」时仅请求 ZCode 专属权限。若系统未弹窗，在「隐私与安全性 → 系统与 App 保护覆盖 → 添加 → 最近请求 → Agent Notification → 选取 App」中仅选择 ZCode；若希望正常一键导航，可将该目标设置为「始终」，保留实时活动提示，不授予整机控制。更早的 macOS 版本仍沿用原辅助功能拖拽授权。ad-hoc 重建可能使既有授权失效，更换安装包后应核验签名与授权范围。
 
 应用启动时检测本机安装的 CLI（claude、codex、pi、kimi、agy、opencode），在「新建会话」行平铺已安装项一键目录启动（iTerm2 新标签），放不下时行尾「+N」菜单收纳其余项；pi/kimi/opencode/agy 为受管理启动（经 `bin/session-manager` 注册绑定，opencode/agy 的事件通道分别由 OPENCODE_CONFIG 注入插件与 setup-agy 安装插件提供，不改各家全局配置），跳转经运行锁+前台进程组校验后聚焦原标签；agy 无失败/等待类事件（官方 hooks 仅五种），其余状态齐全。工作日报计入 OpenCode token（受管理口径：仅统计经受管理入口启动的会话）。能力边界见 docs/specs/unified-inbox.md 与 cli-session-binding.md。首次从应用启动 CLI 会请求「会话通知 控制 iTerm2」授权。
 
